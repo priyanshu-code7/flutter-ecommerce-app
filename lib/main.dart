@@ -119,7 +119,6 @@ class ProductCatalogScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text('ShopPro [$appEnv]'),
         actions: [
-          // Camera Overlay Button (Visual Search / Barcode Scanner)
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
             tooltip: 'Scan Product',
@@ -137,7 +136,6 @@ class ProductCatalogScreen extends ConsumerWidget {
               }
             },
           ),
-          // Cart Button with Badge
           Stack(
             alignment: Alignment.center,
             children: [
@@ -226,7 +224,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   File? _reviewImage;
   bool _loadingLocation = false;
 
-  // Hardware API: Location Coordinates
   Future<void> _fetchLocation() async {
     setState(() => _loadingLocation = true);
     try {
@@ -249,7 +246,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
-  // Hardware API: Gallery Image Picker
   Future<void> _pickGalleryImage() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
@@ -258,30 +254,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
-  // Local Notification Trigger
-  Future<void> _placeOrder() async {
+  Future<void> _placeOrder(double total) async {
     await Permission.notification.request();
-
     const androidDetails = AndroidNotificationDetails(
       'order_channel',
       'Order Updates',
       importance: Importance.max,
       priority: Priority.high,
     );
-
     await notificationsPlugin.show(
       0,
-      'Order Confirmed! 🎉',
-      'Your items will be delivered to $_locationText',
+      'Order Confirmed!',
+      'Your order of ₹${total.toStringAsFixed(0)} is being packed.',
       const NotificationDetails(android: androidDetails),
     );
 
     ref.read(cartProvider.notifier).clearCart();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Order Placed! Notification sent.')),
-      );
       Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Order placed successfully!')),
+      );
     }
   }
 
@@ -302,11 +295,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   ? const Center(child: Text('Your cart is empty'))
                   : ListView.builder(
                       itemCount: cart.length,
-                      itemBuilder: (context, i) => ListTile(
-                        leading: Icon(cart[i].icon),
-                        title: Text(cart[i].name),
-                        trailing: Text('₹${cart[i].price.toStringAsFixed(0)}'),
-                      ),
-                    ),
-            ),
-            const Divider(),
+                      itemBuilder: (context, index) {
+                        final item = cart[index];
+                        return ListTile(
+                          title: Text(item.name),
+                          subtitle: Text('₹${item.price.toStringAsFixed(0)}'),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.remove_circle_outline),
+                            onPressed: () => ref
+                                .read(cartProvider.notifier)
